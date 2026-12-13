@@ -1,0 +1,134 @@
+﻿relative_path,size_bytes,purpose,runtime_required,third_party_license_status
+.gitignore,681,Project documentation/resource,no,Not applicable or verify source
+README.md,5365,Project documentation/resource,no,Not applicable or verify source
+artifacts/competition/final_delivery_v1/CommDoctor作品介绍文档_v2.docx,47397,Project documentation/resource,no,Not applicable or verify source
+artifacts/competition/final_delivery_v1/CommDoctor作品介绍文档_v2.md,17518,Project documentation/resource,no,Not applicable or verify source
+artifacts/competition/screenshots_v2/stage09-2026-10-28.png,177785,Project documentation/resource,no,Not applicable or verify source
+artifacts/competition/screenshots_v2/stage10-2026-10-28.png,134186,Project documentation/resource,no,Not applicable or verify source
+artifacts/competition/screenshots_v2/stage11-2026-10-28-run2.png,266347,Project documentation/resource,no,Not applicable or verify source
+artifacts/competition/screenshots_v2/stage11-2026-10-28.png,92298,Project documentation/resource,no,Not applicable or verify source
+artifacts/competition/screenshots_v2/stage12-2026-10-28.png,136439,Project documentation/resource,no,Not applicable or verify source
+artifacts/competition/screenshots_v2/stage13-2026-10-28.png,149064,Project documentation/resource,no,Not applicable or verify source
+artifacts/stage01-07-stage-a-implementation-2026-10-23.md,8196,Project documentation/resource,no,Not applicable or verify source
+artifacts/stage01-07-stage-b-consistency-2026-10-24.md,6729,Project documentation/resource,no,Not applicable or verify source
+artifacts/stage01-07-stage-b1-closeout-2026-10-24.md,7205,Project documentation/resource,no,Not applicable or verify source
+artifacts/stage04-frequency-offset-acceptance.md,4587,Project documentation/resource,no,Not applicable or verify source
+artifacts/stage05-multi-fault-acceptance.md,4097,Project documentation/resource,no,Not applicable or verify source
+artifacts/stage06-phase-offset-acceptance.md,3492,Project documentation/resource,no,Not applicable or verify source
+artifacts/stage07-triple-fault-acceptance.md,5507,Project documentation/resource,no,Not applicable or verify source
+artifacts/stage08-timing-synchronization-acceptance.md,3725,Project documentation/resource,no,Not applicable or verify source
+artifacts/stage09-multipath-equalization-acceptance.md,4727,Project documentation/resource,no,Not applicable or verify source
+artifacts/stage10-phase2-production-core-acceptance.md,3983,Project documentation/resource,no,Not applicable or verify source
+artifacts/stage10-phase3-api-frontend-acceptance.md,5598,Project documentation/resource,no,Not applicable or verify source
+artifacts/stage10-phase5-ber-performance-acceptance.md,4904,Project documentation/resource,no,Not applicable or verify source
+artifacts/stage11-phase2-production-core-acceptance.md,4733,Project documentation/resource,no,Not applicable or verify source
+artifacts/stage11-phase3-api-frontend-acceptance.md,6131,Project documentation/resource,no,Not applicable or verify source
+artifacts/stage12-phase1-soft-viterbi-oracle.md,8968,Project documentation/resource,no,Not applicable or verify source
+artifacts/stage12-phase2-soft-viterbi-production-acceptance.md,4220,Project documentation/resource,no,Not applicable or verify source
+artifacts/stage12-phase3-api-frontend-acceptance.md,5931,Project documentation/resource,no,Not applicable or verify source
+artifacts/stage13-lms-adaptive-equalization-acceptance.md,8733,Project documentation/resource,no,Not applicable or verify source
+backend/__init__.py,0,Source or test,yes,See Third-Party-Licenses report; not fully cleared
+backend/bpsk_simulator.py,44353,Source or test,yes,See Third-Party-Licenses report; not fully cleared
+backend/convolutional_coding.py,19091,Source or test,yes,See Third-Party-Licenses report; not fully cleared
+backend/frequency_offset.py,5642,Source or test,yes,See Third-Party-Licenses report; not fully cleared
+backend/interleaving.py,5775,Source or test,yes,See Third-Party-Licenses report; not fully cleared
+backend/main.py,95820,Source or test,yes,See Third-Party-Licenses report; not fully cleared
+backend/multi_fault.py,4526,Source or test,yes,See Third-Party-Licenses report; not fully cleared
+backend/multipath_equalization.py,12940,Source or test,yes,See Third-Party-Licenses report; not fully cleared
+backend/phase_offset.py,2774,Source or test,yes,See Third-Party-Licenses report; not fully cleared
+backend/requirements.txt,121,Source or test,yes,See Third-Party-Licenses report; not fully cleared
+backend/stage12_experiments.py,10257,Source or test,yes,See Third-Party-Licenses report; not fully cleared
+backend/stage12_soft_viterbi.py,7385,Source or test,yes,See Third-Party-Licenses report; not fully cleared
+backend/stage13_lms.py,7386,Source or test,yes,See Third-Party-Licenses report; not fully cleared
+backend/test_api.py,6515,Source or test,yes,See Third-Party-Licenses report; not fully cleared
+backend/test_aud4_fixes.py,10865,Source or test,yes,See Third-Party-Licenses report; not fully cleared
+backend/test_b07_b09_reproduction.py,4793,Source or test,yes,See Third-Party-Licenses report; not fully cleared
+backend/test_bpsk_simulator.py,8182,Source or test,yes,See Third-Party-Licenses report; not fully cleared
+backend/test_edge_cases.py,5605,Source or test,yes,See Third-Party-Licenses report; not fully cleared
+backend/test_f03_f04_boundary.py,10664,Source or test,yes,See Third-Party-Licenses report; not fully cleared
+backend/test_fault_diagnosis.py,36227,Source or test,yes,See Third-Party-Licenses report; not fully cleared
+backend/test_fault_diagnosis_api.py,22054,Source or test,yes,See Third-Party-Licenses report; not fully cleared
+backend/test_frequency_offset.py,6061,Source or test,yes,See Third-Party-Licenses report; not fully cleared
+backend/test_multi_fault.py,5093,Source or test,yes,See Third-Party-Licenses report; not fully cleared
+backend/test_p2_fixes.py,7444,Source or test,yes,See Third-Party-Licenses report; not fully cleared
+backend/test_p2_issue_reproduction.py,3456,Source or test,yes,See Third-Party-Licenses report; not fully cleared
+backend/test_p2_round_next_fixes.py,9926,Source or test,yes,See Third-Party-Licenses report; not fully cleared
+backend/test_stage03_challenges.py,3909,Source or test,yes,See Third-Party-Licenses report; not fully cleared
+backend/test_stage06_phase_offset.py,3378,Source or test,yes,See Third-Party-Licenses report; not fully cleared
+backend/test_stage07_triple_fault.py,8728,Source or test,yes,See Third-Party-Licenses report; not fully cleared
+backend/test_stage08_timing_oracle.py,8613,Source or test,yes,See Third-Party-Licenses report; not fully cleared
+backend/test_stage08_timing_sync.py,5354,Source or test,yes,See Third-Party-Licenses report; not fully cleared
+backend/test_stage09_multipath_equalization.py,2708,Source or test,yes,See Third-Party-Licenses report; not fully cleared
+backend/test_stage09_multipath_oracle.py,2989,Source or test,yes,See Third-Party-Licenses report; not fully cleared
+backend/test_stage10_api.py,4284,Source or test,yes,See Third-Party-Licenses report; not fully cleared
+backend/test_stage10_ber_sweep.py,4301,Source or test,yes,See Third-Party-Licenses report; not fully cleared
+backend/test_stage10_convolutional_coding.py,4120,Source or test,yes,See Third-Party-Licenses report; not fully cleared
+backend/test_stage10_mathematical_oracle.py,10824,Source or test,yes,See Third-Party-Licenses report; not fully cleared
+backend/test_stage11_api.py,4774,Source or test,yes,See Third-Party-Licenses report; not fully cleared
+backend/test_stage11_interleaving.py,7253,Source or test,yes,See Third-Party-Licenses report; not fully cleared
+backend/test_stage11_interleaving_oracle.py,5976,Source or test,yes,See Third-Party-Licenses report; not fully cleared
+backend/test_stage12_experiments_api.py,6776,Source or test,yes,See Third-Party-Licenses report; not fully cleared
+backend/test_stage12_soft_viterbi.py,4559,Source or test,yes,See Third-Party-Licenses report; not fully cleared
+backend/test_stage12_soft_viterbi_oracle.py,8399,Source or test,yes,See Third-Party-Licenses report; not fully cleared
+backend/test_stage13_experiments_api.py,1275,Source or test,yes,See Third-Party-Licenses report; not fully cleared
+backend/test_stage13_lms.py,1836,Source or test,yes,See Third-Party-Licenses report; not fully cleared
+backend/tests/__init__.py,0,Source or test,yes,See Third-Party-Licenses report; not fully cleared
+backend/tests/oracles/__init__.py,76,Source or test,yes,See Third-Party-Licenses report; not fully cleared
+backend/tests/oracles/stage10_convolutional_oracle.py,8114,Source or test,yes,See Third-Party-Licenses report; not fully cleared
+backend/tests/oracles/stage11_interleaving_oracle.py,5083,Source or test,yes,See Third-Party-Licenses report; not fully cleared
+backend/tests/oracles/stage12_soft_viterbi_oracle.py,6276,Source or test,yes,See Third-Party-Licenses report; not fully cleared
+backend/tests/oracles/stage13_lms_oracle.py,905,Source or test,yes,See Third-Party-Licenses report; not fully cleared
+backend/tests/test_p2_round4_fixes.py,9500,Source or test,yes,See Third-Party-Licenses report; not fully cleared
+backend/tests/test_p2_round5_b07_b09_fixes.py,7790,Source or test,yes,See Third-Party-Licenses report; not fully cleared
+backend/tests/test_round6_regression.py,13600,Source or test,yes,See Third-Party-Licenses report; not fully cleared
+backend/tests/test_round8_n_samples_boundaries.py,33714,Source or test,yes,See Third-Party-Licenses report; not fully cleared
+backend/tests/test_round8_reference_script_protection.py,6667,Source or test,yes,See Third-Party-Licenses report; not fully cleared
+backend/timing_sync.py,9248,Source or test,yes,See Third-Party-Licenses report; not fully cleared
+backend/triple_fault.py,6063,Source or test,yes,See Third-Party-Licenses report; not fully cleared
+backend/verify_reference_experiment.py,2222,Source or test,yes,See Third-Party-Licenses report; not fully cleared
+frontend/.oxlintrc.json,253,Source or test,no,See Third-Party-Licenses report; not fully cleared
+frontend/check-stage13-input-contract.mjs,1226,Source or test,no,See Third-Party-Licenses report; not fully cleared
+frontend/index.html,415,Source or test,no,See Third-Party-Licenses report; not fully cleared
+frontend/package-lock.json,43555,Source or test,no,See Third-Party-Licenses report; not fully cleared
+frontend/package.json,553,Source or test,no,See Third-Party-Licenses report; not fully cleared
+frontend/public/favicon.svg,9522,Source or test,yes,See Third-Party-Licenses report; not fully cleared
+frontend/public/icons.svg,5055,Source or test,yes,See Third-Party-Licenses report; not fully cleared
+frontend/src/App.css,5284,Source or test,yes,See Third-Party-Licenses report; not fully cleared
+frontend/src/App.tsx,7707,Source or test,yes,See Third-Party-Licenses report; not fully cleared
+frontend/src/AppShell.css,2008,Source or test,yes,See Third-Party-Licenses report; not fully cleared
+frontend/src/AppShell.tsx,2309,Source or test,yes,See Third-Party-Licenses report; not fully cleared
+frontend/src/DataViz.css,2604,Source or test,yes,See Third-Party-Licenses report; not fully cleared
+frontend/src/DataViz.tsx,1918,Source or test,yes,See Third-Party-Licenses report; not fully cleared
+frontend/src/DiagnosticChallenge.css,4192,Source or test,yes,See Third-Party-Licenses report; not fully cleared
+frontend/src/DiagnosticChallengeApp.tsx,13405,Source or test,yes,See Third-Party-Licenses report; not fully cleared
+frontend/src/FaultDiagnosis.css,8407,Source or test,yes,See Third-Party-Licenses report; not fully cleared
+frontend/src/FaultDiagnosisApp.tsx,19412,Source or test,yes,See Third-Party-Licenses report; not fully cleared
+frontend/src/FrequencyOffset.css,4747,Source or test,yes,See Third-Party-Licenses report; not fully cleared
+frontend/src/FrequencyOffsetApp.tsx,13833,Source or test,yes,See Third-Party-Licenses report; not fully cleared
+frontend/src/MultiFault.css,3899,Source or test,yes,See Third-Party-Licenses report; not fully cleared
+frontend/src/MultiFaultApp.tsx,11787,Source or test,yes,See Third-Party-Licenses report; not fully cleared
+frontend/src/MultipathEqualization.css,5139,Source or test,yes,See Third-Party-Licenses report; not fully cleared
+frontend/src/MultipathEqualizationApp.tsx,12923,Source or test,yes,See Third-Party-Licenses report; not fully cleared
+frontend/src/PhaseOffset.css,1332,Source or test,yes,See Third-Party-Licenses report; not fully cleared
+frontend/src/PhaseOffsetApp.tsx,6949,Source or test,yes,See Third-Party-Licenses report; not fully cleared
+frontend/src/Router.tsx,2249,Source or test,yes,See Third-Party-Licenses report; not fully cleared
+frontend/src/Stage10Coding.css,5092,Source or test,yes,See Third-Party-Licenses report; not fully cleared
+frontend/src/Stage10CodingApp.tsx,22990,Source or test,yes,See Third-Party-Licenses report; not fully cleared
+frontend/src/Stage11Interleaving.css,2301,Source or test,yes,See Third-Party-Licenses report; not fully cleared
+frontend/src/Stage11InterleavingApp.tsx,12483,Source or test,yes,See Third-Party-Licenses report; not fully cleared
+frontend/src/Stage12SoftDecision.css,2236,Source or test,yes,See Third-Party-Licenses report; not fully cleared
+frontend/src/Stage12SoftDecisionApp.tsx,16379,Source or test,yes,See Third-Party-Licenses report; not fully cleared
+frontend/src/Stage13Lms.css,1553,Source or test,yes,See Third-Party-Licenses report; not fully cleared
+frontend/src/Stage13LmsApp.tsx,6682,Source or test,yes,See Third-Party-Licenses report; not fully cleared
+frontend/src/TimingSynchronization.css,5304,Source or test,yes,See Third-Party-Licenses report; not fully cleared
+frontend/src/TimingSynchronizationApp.tsx,17498,Source or test,yes,See Third-Party-Licenses report; not fully cleared
+frontend/src/TripleFault.css,1901,Source or test,yes,See Third-Party-Licenses report; not fully cleared
+frontend/src/TripleFaultApp.tsx,9911,Source or test,yes,See Third-Party-Licenses report; not fully cleared
+frontend/src/api.ts,1281,Source or test,yes,See Third-Party-Licenses report; not fully cleared
+frontend/src/dataVizUtils.ts,239,Source or test,yes,See Third-Party-Licenses report; not fully cleared
+frontend/src/index.css,544,Source or test,yes,See Third-Party-Licenses report; not fully cleared
+frontend/src/main.tsx,249,Source or test,yes,See Third-Party-Licenses report; not fully cleared
+frontend/tsconfig.app.json,681,Source or test,no,See Third-Party-Licenses report; not fully cleared
+frontend/tsconfig.json,126,Source or test,no,See Third-Party-Licenses report; not fully cleared
+frontend/tsconfig.node.json,581,Source or test,no,See Third-Party-Licenses report; not fully cleared
+frontend/vite.config.ts,168,Source or test,no,See Third-Party-Licenses report; not fully cleared

@@ -90,6 +90,7 @@ import numpy as np
 import secrets
 import uuid
 import logging
+import os
 
 app = FastAPI(
     title="CommDoctor API",
@@ -242,13 +243,17 @@ async def validate_request_body(request: Request, call_next):
     response = await call_next(request)
     return response
 
-# 配置CORS，允许前端访问
-app.add_middleware(
-    CORSMiddleware,
-    allow_origins=[
+# 本地开发使用 Vite 默认源；部署前端到其他来源时通过部署环境显式配置。
+_configured_cors = os.environ.get("COMMDOC_CORS_ORIGINS", "")
+_cors_origins = [origin.strip().rstrip("/") for origin in _configured_cors.split(",") if origin.strip()]
+if not _cors_origins:
+    _cors_origins = [
         "http://localhost:5173", "http://localhost:5174",
         "http://127.0.0.1:5173", "http://127.0.0.1:5174",
-    ],
+    ]
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=_cors_origins,
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
@@ -1890,6 +1895,9 @@ async def create_stage12_ber_sweep(request: Stage12BerSweepRequest):
         logger.exception("Stage12 BER sweep failed")
         raise HTTPException(status_code=500, detail="Stage12 BER sweep could not be completed. Please retry.") from exc
 
+
+from student_lab import router as student_lab_router
+app.include_router(student_lab_router)
 
 if __name__ == "__main__":
     import uvicorn

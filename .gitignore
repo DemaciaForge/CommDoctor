@@ -65,3 +65,12 @@ dist-ssr/
 # Logs
 *.log
 logs/
+
+# Playwright
+/frontend/test-results/
+/frontend/playwright-report/
+
+# Local agent tooling
+.agents/
+.codex/
+

@@ -3,7 +3,6 @@ import App from './App';
 import FaultDiagnosisApp from './FaultDiagnosisApp';
 import DiagnosticChallengeApp from './DiagnosticChallengeApp';
 import FrequencyOffsetApp from './FrequencyOffsetApp';
-import MultiFaultApp from './MultiFaultApp';
 import PhaseOffsetApp from './PhaseOffsetApp';
 import TripleFaultApp from './TripleFaultApp';
 import TimingSynchronizationApp from './TimingSynchronizationApp';
@@ -13,6 +12,7 @@ import Stage11InterleavingApp from './Stage11InterleavingApp';
 import Stage12SoftDecisionApp from './Stage12SoftDecisionApp';
 import Stage13LmsApp from './Stage13LmsApp';
 import AppShell from './AppShell';
+import StudentPortalApp from './StudentPortalApp';
 
 /**
  * 简单的 Hash 路由组件
@@ -34,13 +34,15 @@ export default function Router() {
     return () => window.removeEventListener('hashchange', handleHashChange);
   }, []);
 
+  if (['/student', '/stage05', '/grades', '/account'].includes(route)) return <StudentPortalApp route={route} />;
+
   return (
     <AppShell route={route}>
       {route === '/' && <App />}
       {route === '/stage02' && <FaultDiagnosisApp />}
       {route === '/stage03' && <DiagnosticChallengeApp />}
       {route === '/stage04' && <FrequencyOffsetApp />}
-      {route === '/stage05' && <MultiFaultApp />}
+      {route === '/stage05' && <StudentPortalApp route={route} />}
       {route === '/stage06' && <PhaseOffsetApp />}
       {route === '/stage07' && <TripleFaultApp />}
       {route === '/stage08' && <TimingSynchronizationApp />}

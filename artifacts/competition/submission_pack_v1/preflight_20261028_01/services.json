@@ -1,0 +1,6 @@
+{
+  "BackendPID": 31468,
+  "BackendCommand": "C:\\Users\\j1379\\AppData\\Local\\Programs\\Python\\Python312\\python.exe main.py",
+  "FrontendPID": 31588,
+  "FrontendCommand": "D:\\AI_Dev\\nodejs\\node.exe .\\node_modules\\vite\\bin\\vite.js --host localhost --port 5173 --strictPort"
+}

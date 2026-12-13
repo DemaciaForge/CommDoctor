@@ -1,0 +1,8 @@
+CommDoctor-Stage13-Source-v5-candidate.zip SHA-256
+d8a59aa5c04484086c680f99c9933ab1987c9a356f4d7dc676c931e0c94e5ea9
+
+CommDoctor-Source-Manifest-v5-candidate.csv SHA-256
+30da3e5850b4c501bf7ebbd5f198cfc44184ea58a15f38b1c5a91bf3a7cb5347
+
+ZIP file count: 139
+Uncompressed bytes: 2820799
