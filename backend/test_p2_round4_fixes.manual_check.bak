@@ -1,0 +1,73 @@
+"""
+P2 Round 4 修复验证脚本
+验证四个问题是否已修复
+"""
+
+import numpy as np
+import requests
+from bpsk_simulator import BPSKSimulator
+
+print("=" * 60)
+print("P2 Round 4 修复验证")
+print("=" * 60)
+
+# P2-01: Content-Type 返回 422（不是 415）
+print("\n[P2-01] Content-Type 契约")
+resp = requests.post(
+    "http://localhost:8000/api/simulate",
+    data='{"n_bits": 100, "eb_n0_db": 10.0, "seed": 42}',
+    headers={"Content-Type": "text/plain"}
+)
+if resp.status_code == 422:
+    print("✓ P2-01: text/plain → 422")
+else:
+    print(f"✗ P2-01: Expected 422, got {resp.status_code}")
+
+# P2-02: object dtype 拒绝
+print("\n[P2-02] object dtype 拒绝")
+sim = BPSKSimulator(seed=42)
+try:
+    sim.demodulate_bpsk(np.array([1, 2, 3], dtype=object))
+    print("✗ P2-02: demodulate_bpsk accepted object dtype")
+except ValueError as e:
+    if "object dtype" in str(e):
+        print(f"✓ P2-02: object dtype rejected: {e}")
+    else:
+        print(f"✗ P2-02: Wrong error: {e}")
+
+# P2-03: NumPy uint8 Eb/N0 回绕
+print("\n[P2-03] NumPy 整数回绕")
+bits = np.array([0, 1] * 5000, dtype=np.int32)
+symbols = sim.modulate_bpsk(bits)
+
+sim1 = BPSKSimulator(seed=42)
+noisy_uint8 = sim1.add_awgn(sim1.modulate_bpsk(bits), np.uint8(10))
+rx_uint8 = sim1.demodulate_bpsk(noisy_uint8)
+errors_uint8 = int(np.sum(bits != rx_uint8))
+
+sim2 = BPSKSimulator(seed=42)
+noisy_float = sim2.add_awgn(sim2.modulate_bpsk(bits), 10.0)
+rx_float = sim2.demodulate_bpsk(noisy_float)
+errors_float = int(np.sum(bits != rx_float))
+
+print(f"  uint8(10) errors: {errors_uint8}")
+print(f"  float(10.0) errors: {errors_float}")
+if errors_uint8 == errors_float:
+    print("✓ P2-03: NumPy uint8 回绕已修复")
+else:
+    print(f"✗ P2-03: 结果不一致")
+
+# P2-04: sample_size bool 拒绝
+print("\n[P2-04] sample_size 验证")
+try:
+    sim.diagnose_dc_offset(0.5, True, 0.1)
+    print("✗ P2-04: diagnose_dc_offset accepted bool")
+except ValueError as e:
+    if "bool" in str(e).lower():
+        print(f"✓ P2-04: bool rejected: {e}")
+    else:
+        print(f"✗ P2-04: Wrong error: {e}")
+
+print("\n" + "=" * 60)
+print("验证完成")
+print("=" * 60)
