@@ -1,0 +1,28 @@
+﻿kind,path,bytes,sha256,notes
+deliverable,D:\CommDoctor\projects\CommDoctor-main-stage05-r2-1-1-p1-01-remediation-2026-11-30\artifacts\00_P1-01修复总报告.md,2301,d98efdb9cfcb84ac1d022e1c9a034de8105146f9330d0b86a97204bd3fc18e1f,verified local file
+deliverable,D:\CommDoctor\projects\CommDoctor-main-stage05-r2-1-1-p1-01-remediation-2026-11-30\artifacts\01_评分侧信道根因分析.md,2898,73a6a3456ccdac47f74e12f79b3b7b3031a76f1239d091056fc2a35a5aaeb02f,verified local file
+deliverable,D:\CommDoctor\projects\CommDoctor-main-stage05-r2-1-1-p1-01-remediation-2026-11-30\artifacts\02_修复设计与评分公式对照.md,2685,1aeb3b2507fdf10a108b6531913dc9583c2e09b0cf4ed95edf0e151760e3a289,verified local file
+deliverable,D:\CommDoctor\projects\CommDoctor-main-stage05-r2-1-1-p1-01-remediation-2026-11-30\artifacts\03_修复前后字段数据流.md,2934,cdc9bb3577686b4eb883270af979470b5972155c60b18c274793bebbfdf35e1b,verified local file
+test-evidence,D:\CommDoctor\projects\CommDoctor-main-stage05-r2-1-1-p1-01-remediation-2026-11-30\artifacts\04_4097种隐藏基线不变性测试结果.jsonl,3523413,a7b51dc168e565635787d8fa54a80e082ce281231f65309567f953efc0267976,verified local file
+deliverable,D:\CommDoctor\projects\CommDoctor-main-stage05-r2-1-1-p1-01-remediation-2026-11-30\artifacts\05_Assignment与Practice隔离测试报告.md,1933,8ec4054d4c2ef1a410df402b48cd5d3ccfb3d1003a26ae27e327addf5f1c6fcb,verified local file
+test-report,D:\CommDoctor\projects\CommDoctor-main-stage05-r2-1-1-p1-01-remediation-2026-11-30\artifacts\06_完整测试报告.md,3370,4087183aec40b26d94eeb10999de84df6867f7f5b39c63627de0f9a6dd0e9965,verified local file
+algorithm-integrity,D:\CommDoctor\projects\CommDoctor-main-stage05-r2-1-1-p1-01-remediation-2026-11-30\artifacts\07_算法保护SHA256核验.csv,411,dfa181dcbc587255d07245f4ad1ca7b5ddbf940c9c7e146d650abd1e7045122f,verified local file
+snapshot,D:\CommDoctor\projects\CommDoctor-main-stage05-r2-1-1-p1-01-remediation-2026-11-30\artifacts\08_Git状态与源码快照.json,302901,b4be85a2eaf7f7ce89cafd2aa26a70ef98d195e3ca2410b9b89f42237f178149,verified local file
+source-patch,D:\CommDoctor\projects\CommDoctor-main-stage05-r2-1-1-p1-01-remediation-2026-11-30\artifacts\10_完整补丁.patch,21401,88496afc7e9b2ff9bab816bd2ef72ff598a11b609903472e25d9abecf4a0a811,verified local file
+source-change,D:\CommDoctor\projects\CommDoctor-main-stage05-r2-1-1-p1-01-remediation-2026-11-30\backend\student_lab.py,81799,56e4634117fc749f097e91791fb23321c96a10d8c47347517dd4a791fa21252f,verified local file
+test-change,D:\CommDoctor\projects\CommDoctor-main-stage05-r2-1-1-p1-01-remediation-2026-11-30\backend\test_student_lab.py,24218,f161716fa8f84b08bd7f27cb6017e482bfb3e6d45166f3dc993312ecfa5b54ba,verified local file
+test-added,D:\CommDoctor\projects\CommDoctor-main-stage05-r2-1-1-p1-01-remediation-2026-11-30\backend\test_p1_01_score_sidechannel.py,9006,77ec5b22777fe68f4570157d215b3dcc8c562fba8b2ac0c9aa14e3b0379a7d3c,verified local file
+e2e-test-change,D:\CommDoctor\projects\CommDoctor-main-stage05-r2-1-1-p1-01-remediation-2026-11-30\frontend\tests\e2e\student-lab.spec.ts,11145,97f905e5ae13bdd6f981eb0f4286ca8f530149e681086fd94910f3bca1735b17,verified local file
+test-log,D:\CommDoctor\projects\CommDoctor-main-stage05-r2-1-1-p1-01-remediation-2026-11-30\artifacts\backend-full-pytest.log,2441,c2cb5ec9a2467dd73aca61ccd4af2f81db08dacb65b8007283082ef1f0f9a9a2,verified local file
+test-log,D:\CommDoctor\projects\CommDoctor-main-stage05-r2-1-1-p1-01-remediation-2026-11-30\artifacts\stage05-p1-01-pytest.log,183,732a04c7e98bea4a7eaf3665e14eed3ea5820264f583446d74c695da9221dd12,verified local file
+test-log,D:\CommDoctor\projects\CommDoctor-main-stage05-r2-1-1-p1-01-remediation-2026-11-30\artifacts\p1-01-dedicated-pytest.log,101,13042d9f4d5a59132de7581f6cd14b552c19495f1752c133dd32c2b2c3b41ba0,verified local file
+test-log,D:\CommDoctor\projects\CommDoctor-main-stage05-r2-1-1-p1-01-remediation-2026-11-30\artifacts\frontend-lint.log,37,d3436792b35e62682b183fb9b69e43aee7aff54b6cc2a16c262dc315ce47898f,verified local file
+test-log,D:\CommDoctor\projects\CommDoctor-main-stage05-r2-1-1-p1-01-remediation-2026-11-30\artifacts\typescript-check.log,76,4dc5f0ecfaf2cf84139649aa554326fbc4b7fc530112d62c6a310643d8d4730e,verified local file
+test-log,D:\CommDoctor\projects\CommDoctor-main-stage05-r2-1-1-p1-01-remediation-2026-11-30\artifacts\vite-production-build.log,412,f21c9563f50ecce5062a07ed807b7f8f993c644e73e55c396b62076f4a98fc6f,verified local file
+test-log,D:\CommDoctor\projects\CommDoctor-main-stage05-r2-1-1-p1-01-remediation-2026-11-30\artifacts\edge-five-stage-e2e.log,1237,8359920f7ffcc076416700f8d022b1e0f12ce342e436c665f8870916e2741700,verified local file
+source-input,D:\CommDoctor\projects\CommDoctor-main-stage05-r2-1-1-p1-01-remediation-2026-11-30\backend\main.py,96207,04ae3dd372271611306bfcb2c8dc898ecb39f16e14738cc6af0e92350a20f202,verified local file
+source-input,D:\CommDoctor\projects\CommDoctor-main-stage05-r2-1-1-p1-01-remediation-2026-11-30\backend\multi_fault.py,4526,ff7d95090e4780d2f57d5888167d2f42cc46d47f29420008a5061f25048fcadb,verified local file
+source-input,D:\CommDoctor\projects\CommDoctor-main-stage05-r2-1-1-p1-01-remediation-2026-11-30\backend\frequency_offset.py,5642,6754f486e760b415e164b67803bb7c3129f0285f6097e722954ae38d92bc5ba6,verified local file
+source-input,D:\CommDoctor\projects\CommDoctor-main-stage05-r2-1-1-p1-01-remediation-2026-11-30\frontend\src\StudentPortalApp.tsx,92093,a8ce7ff8421cb8121115524279b76be0587baf53b794990e07b3231486fc30e0,verified local file
+source-baseline,D:\CommDoctor\projects\CommDoctor-main-stage05-r2-1-1\backend\student_lab.py,82109,04995c25e3405a1032d3f81a61a73a80ab5a496cde83cc0fc18d98b04b05e3f7,expected historical R2.1.1 SHA-256 input
+manifest-self,09_SHA256清单.csv,N/A,OMITTED_SELF_REFERENCE,Self-hash is inherently self-referential

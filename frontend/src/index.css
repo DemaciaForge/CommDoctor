@@ -11,3 +11,13 @@ button:disabled { cursor: not-allowed; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; }
 }
+
+body:has(.sp-root) { font-family: 'Work Sans', 'Microsoft YaHei', system-ui, sans-serif; background: #f3f6f8; color: #13293b; line-height: 1.55; }
+body:has(.sp-root) > #root { min-height: 100vh; }
+.sp-root, .sp-auth-wrap { isolation: isolate; }
+.sp-root *, .sp-auth-wrap * { box-sizing: border-box; }
+.sp-root button, .sp-root input, .sp-root select, .sp-root textarea { margin: 0; text-align: initial; text-transform: none; letter-spacing: normal; box-shadow: none; }
+.sp-root button:where(.sp-primary,.sp-secondary) { text-transform: none; }
+.sp-root label { text-transform: none; }
+.sp-root [role='alert'], .sp-root [role='status'] { border-left-width: 1px; }
+.sp-root button:focus-visible, .sp-root a:focus-visible, .sp-root input:focus-visible, .sp-root select:focus-visible, .sp-root textarea:focus-visible { outline-color: #197a76; }

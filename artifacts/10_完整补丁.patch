@@ -1,0 +1,328 @@
+# P1-01 source and regression-test patch
+# Apply to the exact isolated R2.1.1 source tree recorded in 08_Git状态与源码快照.json.
+# Reports and generated evidence are delivered as separate artifacts.
+
+--- a/backend/student_lab.py
++++ b/backend/student_lab.py
+@@ -29,7 +29,7 @@
+ _ASSIGNMENT_PRIVATE_FIELDS = {
+     "clean_reference", "clean_reference_metrics", "paired_clean", "paired_clean_metrics",
+     "paired_clean_iq", "answer_key", "seed", "scenario", "dc_offset", "epsilon",
+-    "bits", "symbols", "received_iq", "private_corrected",
++    "bits", "symbols", "received_iq", "private_corrected", "clean_ber", "ber_theoretical", "theoretical_ber",
+ }
+ 
+ 
+@@ -548,7 +548,7 @@
+     return applicable
+ 
+ 
+-def calculate_scores(private: dict, state: dict) -> dict:
++def calculate_scores(private: dict, state: dict, mode: Literal["practice", "assignment"] = "practice") -> dict:
+     """Score objective evidence; leave free-text semantics explicitly for teacher review."""
+     faults = {"dc_offset", "frequency_offset"} if private["scenario"] == "both" else ({private["scenario"]} if private["scenario"] != "none" else set())
+     expected_marks = {(region, fault) for region in range(REGION_COUNT) for fault in faults}
+@@ -617,11 +617,23 @@
+ 
+     before = execution.get("before", private["before"])
+     after = execution.get("after", before)
+-    clean_ber, before_ber, after_ber = private["clean_reference_metrics"]["ber"], before["ber"], after["ber"]
+-    if faults:
+-        ber_quality = max(0.0, min(1.0, (before_ber - after_ber) / max(before_ber - clean_ber, 1.0 / private["n_symbols"])))
++    before_ber, after_ber = float(before["ber"]), float(after["ber"])
++    if mode == "assignment":
++        # Assignment scoring uses only the public, paired BER measurements.
++        # The hidden clean-reference BER is intentionally not read on this path.
++        if faults:
++            ber_quality = (1.0 if after_ber <= 0.0 else 0.0) if before_ber <= 0.0 else max(
++                0.0, min(1.0, (before_ber - after_ber) / before_ber))
++        else:
++            # Keep the former no-fault 2% tolerance, now as an explicit fixed
++            # quality ceiling rather than a hidden sample-specific baseline.
++            ber_quality = max(0.0, min(1.0, 1.0 - max(0.0, after_ber) / 0.02))
+     else:
+-        ber_quality = max(0.0, min(1.0, 1.0 - max(0.0, after_ber - clean_ber) / max(0.02, clean_ber + 1.0 / private["n_symbols"])))
++        clean_ber = float(private["clean_reference_metrics"]["ber"])
++        if faults:
++            ber_quality = max(0.0, min(1.0, (before_ber - after_ber) / max(before_ber - clean_ber, 1.0 / private["n_symbols"])))
++        else:
++            ber_quality = max(0.0, min(1.0, 1.0 - max(0.0, after_ber - clean_ber) / max(0.02, clean_ber + 1.0 / private["n_symbols"])))
+     dc_residual = abs(float(execution.get("residual_dc_i", 0.0)))
+     freq_residual = abs(float(execution.get("residual_frequency_fft", 0.0)))
+     dc_quality = max(0.0, 1.0 - dc_residual / (DC_MAGNITUDE if "dc_offset" in faults else 0.15))
+@@ -689,7 +701,8 @@
+         "problem_diagnosis": "按 8 个实测信号区段的故障标记 F1 与最终故障组合 F1 计算，允许漏检和误报获得部分分。",
+         "solution_decision": "按真实故障动作覆盖、计划与执行一致性、估计值相对服务端真实参数的误差、证据论证、适用风险 F1 及实际改善指标计分；教师复核自由文本理由。",
+         "operation_order": "按真实执行顺序的动作覆盖、频偏估计输入依赖、计划增益匹配及执行前测量证据前置条件计分；逆序但实测有效的操作仍可获得部分分。",
+-        "result_quality": "根据同一数据帧的实际 BER 恢复率、残留 DC、残留频偏、星座 EVM 与所选校验结果计算。",
++        "result_quality": ("根据公开的同帧 before/after BER 改善比例、残留 DC、残留频偏、星座 EVM 与所选校验结果计算；不使用隐藏 clean-reference BER。"
++            if mode == "assignment" else "根据同一数据帧的实际 BER 恢复率、残留 DC、残留频偏、星座 EVM 与所选校验结果计算。"),
+         "analysis_conclusion": "依据当前执行的数值引用准确度、实际 BER/EVM 趋势、残差阈值判断及适用局限性 F1 计分；分析文字的其他语义需教师复核。"},
+         "review": {"teacher_review_required": True,
+             "items": ["decision_rationale_semantics", "analysis_narrative_semantics"]
+@@ -1189,7 +1202,7 @@
+         attempt = connection.execute("SELECT COUNT(*) AS n FROM submissions WHERE student_id = ? AND lab_id = ? AND mode = ?", (student["student_id"], lab_id, row["mode"])).fetchone()["n"]
+         if row["mode"] == "assignment" and attempt >= ASSIGNMENT_SUBMISSIONS:
+             raise HTTPException(status_code=409, detail="作业模式最多提交两次；本实验的提交次数已用完")
+-        score = calculate_scores(private, state)
++        score = calculate_scores(private, state, row["mode"])
+         attempt_number, submitted_at, submission_id = int(attempt) + 1, _now(), str(uuid.uuid4())
+         outcome = _observed_outcome(state["execution"])
+         _log_event(connection, lab_id, student["student_id"], "submission_created", {"submission_id": submission_id, "attempt_number": attempt_number, "total_score": score["dimensions"]["total"], "mode": row["mode"]})
+@@ -1303,3 +1316,4 @@
+                 "coaching": "比较区段均值与相位斜率证据，再只针对已识别的故障配置估计器和补偿步骤。配对 BER 使用同一发送比特帧；有限帧、AWGN 与估计偏差仍需在不同样本上复核。"}
+         snapshot.pop("answer_key", None)
+         return result
++
+--- a/backend/test_student_lab.py
++++ b/backend/test_student_lab.py
+@@ -235,20 +235,50 @@
+     first_result = first.json()
+     assert first_result["dimension_scores"]["total"] == first_result["total_score"]
+     assert first_result["submissions_remaining"] == 1
++    assert first_result["final_confirmed_score"] is None
++    assert first_result["grade_status"] == "provisional_teacher_review"
+     second = client.post(f"/api/stage05/labs/{lab_id}/submit", json={})
+     assert second.status_code == 200, second.text
+     assert second.json()["attempt_number"] == 2
+     assert second.json()["best_score"] == max(first_result["total_score"], second.json()["total_score"])
+     assert client.post(f"/api/stage05/labs/{lab_id}/submit", json={}).status_code == 409
+ 
+-    grades = client.get("/api/student/grades").json()["records"]
++    grades_response = client.get("/api/student/grades")
++    grades = grades_response.json()["records"]
+     assert len(grades) == 2
+     assert all(record["best_score"] == second.json()["best_score"] for record in grades)
++    first_grade = next(record for record in grades if record["submission_id"] == first_result["submission_id"])
++    assert first_grade["dimension_scores"] == first_result["dimension_scores"]
++    assert first_grade["total_score"] == first_result["total_score"]
+     detail = client.get(f"/api/student/grades/{first_result['submission_id']}")
+     assert detail.status_code == 200
+     snapshot = detail.json()["snapshot"]
+     assert "answer_key" not in snapshot and "seed" not in snapshot
++    assert "clean_reference" not in snapshot and "paired_clean" not in snapshot
++    assert "ber_theoretical" not in snapshot.get("parameters", {})
++    assert "practice_review" not in detail.json()
+     assert "seed" not in snapshot["operation_log"][0]["payload"]
++    hidden_keys = {"clean_reference", "clean_reference_metrics", "paired_clean", "paired_clean_metrics",
++        "paired_clean_iq", "answer_key", "seed", "ber_theoretical", "scenario", "dc_offset", "epsilon",
++        "bits", "symbols", "received_iq", "private_corrected", "clean_ber", "ber_theoretical", "theoretical_ber"}
++    def assert_assignment_response_clean(value):
++        if isinstance(value, dict):
++            assert hidden_keys.isdisjoint(value), hidden_keys & value.keys()
++            for child in value.values():
++                assert_assignment_response_clean(child)
++        elif isinstance(value, list):
++            for child in value:
++                assert_assignment_response_clean(child)
++    assignment_refresh = client.get("/api/stage05/labs/current?mode=assignment")
++    assert assignment_refresh.status_code == 200
++    assert client.post("/api/student/logout").status_code == 200
++    assert client.post("/api/student/login", json={
++        "student_id": "submit001", "password": "CommDoctor-Test-Password-2026"}).status_code == 200
++    relogin_grades = client.get("/api/student/grades")
++    assert relogin_grades.status_code == 200
++    for response_payload in (first_result, second.json(), grades_response.json(), detail.json(),
++            client.get(f"/api/stage05/labs/{lab_id}").json(), assignment_refresh.json(), relogin_grades.json()):
++        assert_assignment_response_clean(response_payload)
+     assert "initial_data" not in snapshot
+     with student_lab._database() as connection:
+         stored_snapshot = json.loads(connection.execute("SELECT snapshot_json FROM submissions WHERE submission_id = ?", (first_result["submission_id"],)).fetchone()["snapshot_json"])
+@@ -316,12 +346,17 @@
+     persisted = client.get(f"/api/stage05/labs/{lab_id}").json()
+     assert "scenario" not in persisted and "actual_fault" not in persisted
+ 
+-    submitted_lab, _ = prepare_submission(client, mode="practice")
++    submitted_lab, practice_private = prepare_submission(client, mode="practice")
+     receipt = client.post(f"/api/stage05/labs/{submitted_lab['lab_id']}/submit", json={}).json()
+     assert receipt["practice_review"]["actual_fault"]["scenario"] == "both"
++    assert receipt["practice_review"]["paired_clean_metrics"] == practice_private["clean_reference_metrics"]
+     detail = client.get(f"/api/student/grades/{receipt['submission_id']}").json()
+     assert detail["practice_review"]["actual_fault"]["scenario"] == "both"
+     assert "answer_key" not in detail["snapshot"]
++    assert "clean_reference" in client.get(f"/api/stage05/labs/{submitted_lab['lab_id']}").json()
++    assert "ber_theoretical" in client.get(f"/api/stage05/labs/{submitted_lab['lab_id']}").json()
++    assert detail["practice_review"]["paired_clean_metrics"]["n_bits"] == 4096
++    assert "ber_theoretical" in detail["snapshot"]["parameters"]
+ 
+ def test_assignment_wrong_evidence_and_unmeasured_reference_are_rejected(client):
+     register(client, "bounds001")
+--- /dev/null
++++ b/backend/test_p1_01_score_sidechannel.py
+@@ -0,0 +1,160 @@
++from __future__ import annotations
++
++import copy
++import json
++import sys
++from pathlib import Path
++
++import pytest
++
++sys.path.insert(0, str(Path(__file__).parent))
++import student_lab
++from test_stage05_r2_1_scoring_scenarios import _build_case
++
++
++ROOT = Path(__file__).resolve().parents[1]
++RESULTS = ROOT / "artifacts" / "04_4097种隐藏基线不变性测试结果.jsonl"
++
++
++def _public_score_projection(score: dict, mode: str) -> dict:
++    projected = student_lab._student_score_projection(score, mode)
++    return {
++        "dimensions": projected["dimensions"],
++        "criteria": projected["criteria"],
++        "rationale": projected["rationale"],
++        "review": projected["review"],
++    }
++
++
++def _scenario_case(scenario: str):
++    faults = {"dc_offset", "frequency_offset"} if scenario == "both" else ({scenario} if scenario != "none" else set())
++    private = student_lab._simulate(913, scenario,
++        0.35 if "dc_offset" in faults else 0.0,
++        0.02 if "frequency_offset" in faults else 0.0)
++    received = student_lab._complex_array(private["received"])
++    measurements = {
++        "i_mean": {"value": float(received.real.mean())},
++        "iq_balance": {"mean_i": float(received.real.mean()), "mean_q": float(received.imag.mean())},
++        "phase_spectrum": {
++            "fft_epsilon_hat": student_lab._frequency_estimate(received - received.real.mean(), "fft"),
++            "phase_slope_epsilon_hat": student_lab._phase_slope_estimate(received - received.real.mean()),
++        },
++    }
++    actions = (["remove_dc"] if "dc_offset" in faults else []) + (["derotate"] if "frequency_offset" in faults else [])
++    plan = {
++        "diagnosed_faults": sorted(faults),
++        "dc_estimator": "mean", "frequency_estimator": "fft", "actions": actions,
++        "evidence_refs": ["i_mean", "phase_spectrum", "initial_ber"],
++        "evidence_arguments": ([{"evidence_ref": "i_mean", "fault_hypothesis": "dc_offset", "relationship": "supports"}]
++            if "dc_offset" in faults else []) + ([{"evidence_ref": "phase_spectrum", "fault_hypothesis": "frequency_offset", "relationship": "supports"}]
++            if "frequency_offset" in faults else []),
++        "risk_acknowledgements": ["finite_sample"] + (["estimator_bias"] if actions else []),
++        "expected_metrics": ["ber", "residual_dc", "residual_frequency", "evm"],
++        "rationale": "根据实际区段均值、平方信号相位变化与结果测量形成决策。",
++        "planned_dc_gain": 1.0, "planned_frequency_gain": 1.0,
++    }
++    request = student_lab.ExecutionRequest(actions=actions, dc_gain=1.0, frequency_gain=1.0)
++    execution = student_lab._run_execution(private, plan, request, plan, measurements)
++    execution["plan_match"] = "exact"
++    residual_dc, residual_frequency = abs(execution["residual_dc_i"]), abs(execution["residual_frequency_fft"])
++    expected_outcome = "improved" if execution["after"]["ber"] < execution["before"]["ber"] else "worsened" if execution["after"]["ber"] > execution["before"]["ber"] else "unchanged"
++    evm_outcome = "improved" if execution["constellation_evm_rms"] < execution["before_constellation_evm_rms"] else "worsened" if execution["constellation_evm_rms"] > execution["before_constellation_evm_rms"] else "unchanged"
++    residual_judgement = ("both_remain" if residual_dc > 0.12 and residual_frequency > 0.004 else
++        "dc_remains" if residual_dc > 0.12 else "frequency_remains" if residual_frequency > 0.004 else
++        "not_applicable" if not faults else "both_resolved")
++    state = {
++        "measurements": measurements,
++        "observation": {"marks": [{"region_id": region, "fault_type": fault}
++            for region in range(student_lab.REGION_COUNT) for fault in sorted(faults)]},
++        "initial_plan": copy.deepcopy(plan), "plan": copy.deepcopy(plan), "plan_version": 1,
++        "execution": execution, "validation": {"results": [{"passed": True} for _ in range(4)]},
++        "analysis": {"quality_change": expected_outcome, "evm_interpretation": evm_outcome,
++            "metric_claims": [{"metric": "before_ber", "observed_value": execution["before"]["ber"]},
++                {"metric": "after_ber", "observed_value": execution["after"]["ber"]},
++                {"metric": "residual_dc", "observed_value": residual_dc}],
++            "residual_judgement": residual_judgement,
++            "limitation_tags": ["finite_sample", "awgn"] + (["estimation_bias"] if actions else [])},
++    }
++    return private, state
++
++
++def test_assignment_score_is_invariant_for_all_4097_clean_error_counts():
++    import hashlib
++
++    RESULTS.parent.mkdir(parents=True, exist_ok=True)
++    with RESULTS.open("w", encoding="utf-8", newline="\n") as stream:
++        for scenario in ("none", "dc_offset", "frequency_offset", "both"):
++            private, state = _scenario_case(scenario)
++            private = copy.deepcopy(private)
++            state = copy.deepcopy(state)
++            n_bits = int(private["clean_reference_metrics"]["n_bits"])
++            assert n_bits == 4096
++
++            expected = None
++            expected_digest = None
++            for clean_error_count in range(n_bits + 1):
++                private["clean_reference_metrics"]["n_errors"] = clean_error_count
++                private["clean_reference_metrics"]["ber"] = clean_error_count / n_bits
++                score = student_lab.calculate_scores(private, state, mode="assignment")
++                visible = _public_score_projection(score, "assignment")
++                canonical = json.dumps({"full_score": score, "visible_projection": visible}, ensure_ascii=False,
++                    sort_keys=True, separators=(",", ":"))
++                digest = hashlib.sha256(canonical.encode("utf-8")).hexdigest()
++                if expected is None:
++                    expected, expected_digest = canonical, digest
++                assert canonical == expected, f"{scenario}: score/feedback changed at hidden clean error count {clean_error_count}"
++                row = {
++                    "scenario": scenario,
++                    "clean_error_count": clean_error_count,
++                    "clean_error_rate_private_test_input": clean_error_count / n_bits,
++                    "full_score_sha256": digest,
++                    "invariant": True,
++                }
++                if clean_error_count == 0:
++                    row["reference_full_score"] = score
++                    row["reference_student_visible_projection"] = visible
++                stream.write(json.dumps(row, ensure_ascii=False, sort_keys=True) + "\n")
++            assert expected_digest is not None
++
++
++def test_assignment_ber_component_uses_only_observed_before_after_improvement():
++    private, state, _ = _build_case(913)
++    before = float(state["execution"]["before"]["ber"])
++    after = float(state["execution"]["after"]["ber"])
++    expected = 1.0 if before <= 0 and after <= 0 else 0.0 if before <= 0 else max(0.0, min(1.0, (before - after) / before))
++    scores = student_lab.calculate_scores(private, state, mode="assignment")
++    assert scores["criteria"]["ber_recovery_fraction"] == pytest.approx(expected, abs=0.00005)
++    assert "不使用隐藏 clean-reference BER" in scores["rationale"]["result_quality"]
++
++
++def test_practice_retains_clean_reference_scoring_and_review():
++    private, state, _ = _build_case(913)
++    clean = float(private["clean_reference_metrics"]["ber"])
++    before = float(state["execution"]["before"]["ber"])
++    after = float(state["execution"]["after"]["ber"])
++    expected = max(0.0, min(1.0, (before - after) / max(before - clean, 1.0 / private["n_symbols"])))
++    scores = student_lab.calculate_scores(private, state, mode="practice")
++    assert scores["criteria"]["ber_recovery_fraction"] == pytest.approx(expected, abs=0.00005)
++    assert "clean-reference BER" not in scores["rationale"]["result_quality"]
++
++
++def test_public_metrics_and_execution_match_pre_fix_baseline():
++    import hashlib
++
++    private, state, _ = _build_case(913)
++    execution = student_lab._public_execution(state["execution"])
++    execution.pop("executed_at", None)
++    payload = {
++        "received": private["received"],
++        "before": private["before"],
++        "execution": execution,
++    }
++    encoded = json.dumps(payload, ensure_ascii=False, sort_keys=True, separators=(",", ":"), allow_nan=False).encode()
++    assert hashlib.sha256(encoded).hexdigest() == "f6c02bcdcc37bb45d85f5731b90ee0c690e14c5c9962905a89e4f4b82397f295"
++    assert state["execution"]["before"] == {"n_errors": 2024, "n_bits": 4096, "ber": 0.494140625}
++    assert state["execution"]["after"] == {"n_errors": 1, "n_bits": 4096, "ber": 0.000244140625}
++    assert state["execution"]["before_constellation_evm_rms"] == pytest.approx(1.502863493591171)
++    assert state["execution"]["constellation_evm_rms"] == pytest.approx(0.39855979199302943)
++    assert state["execution"]["residual_dc_i"] == pytest.approx(0.012068412844095664)
++    assert state["execution"]["residual_frequency_fft"] == 0.0
++    assert len(state["execution"]["samples"]["i"]) == 256
+--- a/frontend/tests/e2e/student-lab.spec.ts
++++ b/frontend/tests/e2e/student-lab.spec.ts
+@@ -2,7 +2,7 @@
+ 
+ const password = 'CommDoctor-E2E-Password-2026'
+ const longText = 'The statement is grounded in this frame’s measured I/Q evidence, its paired BER, and the post-compensation checks. It discusses the chosen method, its effect, residual error, and the limits of one noisy finite sample. '
+-const hiddenAssignmentKeys = new Set(['clean_reference', 'clean_reference_metrics', 'paired_clean', 'paired_clean_metrics', 'paired_clean_iq', 'answer_key', 'seed', 'scenario', 'dc_offset', 'epsilon', 'bits', 'symbols', 'received_iq', 'private_corrected'])
++const hiddenAssignmentKeys = new Set(['clean_reference', 'clean_reference_metrics', 'paired_clean', 'paired_clean_metrics', 'paired_clean_iq', 'ber_theoretical', 'theoretical_ber', 'clean_ber', 'answer_key', 'seed', 'scenario', 'dc_offset', 'epsilon', 'bits', 'symbols', 'received_iq', 'private_corrected'])
+ function hiddenKeys(value: unknown, assignment = false): string[] { if (Array.isArray(value)) return value.flatMap(child => hiddenKeys(child, assignment)); if (!value || typeof value !== 'object') return []; const record = value as Record<string, unknown>; const inAssignment = assignment || record.mode === 'assignment'; return Object.entries(record).flatMap(([key, child]) => [...(inAssignment && hiddenAssignmentKeys.has(key) ? [key] : []), ...hiddenKeys(child, inAssignment)]) }
+ 
+ test('a student completes the five-stage assignment using live signal measurements', async ({ page }) => {
+@@ -137,3 +137,4 @@
+ 
+ 
+ 
++
