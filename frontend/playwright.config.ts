@@ -32,6 +32,7 @@ export default defineConfig({
       env: {
         COMMDOC_DATA_DIR: backendDataDir,
         COMMDOC_CORS_ORIGINS: 'http://127.0.0.1:5173',
+        COMMDOC_TEACHER_BOOTSTRAP_TOKEN: 'r3-browser-bootstrap-token',
       },
     },
     {

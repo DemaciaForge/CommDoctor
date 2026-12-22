@@ -9,6 +9,11 @@ export function apiUrl(path: string): string {
 function detailMessage(detail: unknown): string | undefined {
   if (typeof detail === 'string' && detail.trim()) return detail
   if (Array.isArray(detail)) return '请求参数不完整，请检查输入后重试。'
+  if (detail && typeof detail === 'object') {
+    const item = detail as { message?: unknown; code?: unknown }
+    if (typeof item.message === 'string' && item.message.trim())
+      return typeof item.code === 'string' ? `${item.message}（${item.code}）` : item.message
+  }
   return undefined
 }
 

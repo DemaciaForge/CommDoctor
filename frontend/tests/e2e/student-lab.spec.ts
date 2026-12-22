@@ -73,24 +73,38 @@ test('a student completes the five-stage assignment using live signal measuremen
   await page.locator('.sp-tag-group').nth(1).locator('input').nth(1).check()
 
   const submitResponse = page.waitForResponse(response => response.url().includes('/submit') && response.request().method() === 'POST')
-  await page.getByRole('button', { name: /提交实验与综合分析/ }).click()
-  const receipt = await (await submitResponse).json() as {
-    total_score: number
-    dimension_scores: { problem_diagnosis: number; solution_decision: number; operation_order: number; result_quality: number; analysis_conclusion: number; total: number }
-    submissions_remaining: number
-  }
-  expect(receipt.total_score).toBeGreaterThanOrEqual(0)
-  expect(receipt.total_score).toBeLessThanOrEqual(100)
-  expect(receipt.dimension_scores.total).toBe(receipt.total_score)
-  expect(receipt.submissions_remaining).toBe(1)
-  await expect(page.getByRole('heading', { name: '服务端评分回执' })).toBeVisible()
+  await page.getByRole('button', { name: /提交作业并检查评分状态/ }).click()
+  const pendingResponse = await submitResponse
+  expect(pendingResponse.status()).toBe(409)
+  const pending = await pendingResponse.json() as { detail: { code: string } }
+  expect(pending.detail.code).toBe('POLICY_APPROVAL_PENDING')
+  await expect(page.getByRole('alert').filter({ hasText: 'POLICY_APPROVAL_PENDING' })).toBeVisible()
 
   await page.getByRole('link', { name: '我的成绩' }).click()
   await expect(page.getByRole('table').getByText(studentId)).toHaveCount(0)
-  await expect(page.getByText('复基带通信链路：多故障诊断与联合补偿').first()).toBeVisible()
-  await page.getByRole('button', { name: '查看报告' }).first().click()
-  await expect(page.getByText(/作业模式的原始参考帧用于服务端复核/)).toBeVisible()
-  await expect(page.locator('.sp-capture-details')).toHaveCount(0)
+  await expect(page.getByRole('heading', { name: '这里还没有提交记录' })).toBeVisible()
+})
+
+test('grade history renders legacy and pending rows with missing scores and detail fields', async ({ page }) => {
+  const studentId = `legacy-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`
+  await page.goto('/#/student')
+  await page.getByRole('button', { name: '创建档案' }).click()
+  await page.getByLabel('学生账号').fill(studentId)
+  await page.getByLabel('显示名称').fill('Legacy history')
+  await page.getByLabel('密码').fill(password)
+  await page.getByRole('button', { name: '创建档案并登录' }).click()
+  await page.route('**/api/student/grades', route => route.fulfill({ json: { records: [
+    { submission_id: 'legacy-missing-fields', mode: 'assignment', status: 'POLICY_APPROVAL_PENDING', attempt_number: 1, attempt_count: 1 },
+  ] } }))
+  await page.route('**/api/student/grades/legacy-missing-fields', route => route.fulfill({ json: {
+    submission_id: 'legacy-missing-fields', mode: 'assignment', status: 'POLICY_APPROVAL_PENDING',
+    snapshot: { mode: 'assignment' },
+  } }))
+  await page.getByRole('link', { name: '我的成绩' }).click()
+  await expect(page.getByRole('cell', { name: '待批' }).first()).toBeVisible()
+  await page.getByRole('button', { name: '查看报告' }).click()
+  await expect(page.getByText('正式评分政策尚未批准。本条记录不展示正式成绩或最高分。')).toBeVisible()
+  await expect(page.locator('.sp-grade-detail')).toBeVisible()
 })
 
 

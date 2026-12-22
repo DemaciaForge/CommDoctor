@@ -13,6 +13,7 @@ import Stage12SoftDecisionApp from './Stage12SoftDecisionApp';
 import Stage13LmsApp from './Stage13LmsApp';
 import AppShell from './AppShell';
 import StudentPortalApp from './StudentPortalApp';
+import TeacherReviewApp from './TeacherReviewApp';
 
 /**
  * 简单的 Hash 路由组件
@@ -34,6 +35,7 @@ export default function Router() {
     return () => window.removeEventListener('hashchange', handleHashChange);
   }, []);
 
+  if (route === '/teacher') return <TeacherReviewApp />;
   if (['/student', '/stage05', '/grades', '/account'].includes(route)) return <StudentPortalApp route={route} />;
 
   return (

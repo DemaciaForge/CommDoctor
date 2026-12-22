@@ -47,7 +47,10 @@ def mark_all_fault_regions():
 
 def prepare_submission(client: TestClient, mode: str = "assignment") -> tuple[dict, dict]:
     lab = client.post("/api/stage05/labs/start", json={"mode": mode}).json()
-    private = force_fault(client, lab)
+    private = student_lab._simulate(123, "both", 0.35, 0.02, include_practice_reference=mode == "practice")
+    with student_lab._database(write=True) as connection:
+        connection.execute("UPDATE lab_runs SET private_json = ?, scenario = ? WHERE lab_id = ?",
+            (student_lab._json(private), "both" if mode == "practice" else "withheld", lab["lab_id"]))
     lab_id = lab["lab_id"]
     measured = client.post(f"/api/stage05/labs/{lab_id}/measure", json={
         "tools": ["i_mean", "iq_balance", "phase_spectrum"]})
@@ -95,11 +98,12 @@ def test_operation_order_score_requires_the_correct_action():
     plan = {"diagnosed_faults": ["dc_offset"], "actions": ["remove_dc"], "dc_estimator": "mean",
         "frequency_estimator": "fft", "evidence_refs": ["i_mean"], "risk_acknowledgements": [], "rationale": "x" * 120}
     base = {"observation": {"marks": [], "note": "x"}, "plan": plan,
-        "execution": {"actions": ["remove_dc"], "before": private_dc["before"], "after": private_dc["before"],
-            "residual_dc_i": 0.35, "residual_frequency_fft": 0, "constellation_evm_rms": 0.5},
+        "execution": student_lab._run_execution(private_dc, plan, student_lab.ExecutionRequest(
+            actions=["remove_dc"], dc_gain=1, frequency_gain=1)),
         "validation": {"results": []}, "analysis": {}}
-    correct = student_lab.calculate_scores(private_dc, base)
-    wrong = student_lab.calculate_scores(private_dc, {**base, "execution": {**base["execution"], "actions": ["derotate"]}})
+    correct = student_lab._calculate_practice_scores(private_dc, base)
+    wrong = student_lab._calculate_practice_scores(private_dc, {**base, "execution": student_lab._run_execution(
+        private_dc, plan, student_lab.ExecutionRequest(actions=["derotate"], dc_gain=1, frequency_gain=1))})
     assert correct["dimensions"]["operation_order"] == 10
     assert wrong["dimensions"]["operation_order"] == 0
 
@@ -114,6 +118,12 @@ def test_assignment_is_student_specific_reproducible_and_hides_answer(client):
     assert lab["n_symbols"] == 4096
     assert len(lab["signal"]["i"]) == 4096
     assert "scenario" not in lab and "answer_key" not in lab and "dc_offset" not in lab
+    with student_lab._database() as connection:
+        stored = connection.execute("SELECT private_json, seed, scenario FROM lab_runs WHERE lab_id = ?", (lab["lab_id"],)).fetchone()
+        stored_private = json.loads(stored["private_json"])
+    for forbidden in ("clean_reference", "clean_reference_metrics", "ber_theoretical", "scenario", "dc_offset", "epsilon"):
+        assert forbidden not in stored_private
+    assert stored["seed"] == stored["scenario"] == "withheld"
     persisted = client.get("/api/stage05/labs/current?mode=assignment").json()
     assert persisted["lab_id"] == lab["lab_id"]
     assert persisted["signal"] == lab["signal"]
@@ -195,10 +205,10 @@ def test_score_has_partial_credit_and_does_not_trust_client_score():
             "tradeoff_analysis": "x" * 50, "residual_analysis": "x" * 50, "conclusion": "x" * 50,
             "quality_change": "improved", "metric_refs": ["1", "2", "3"], "limitation_tags": ["1", "2"]},
     }
-    excellent = student_lab.calculate_scores(private, state)
+    excellent = student_lab._calculate_practice_scores(private, state)
     incomplete = {**state, "observation": {"marks": [{"region_id": 0, "fault_type": "dc_offset"}], "note": "few"},
         "plan": {**state["plan"], "actions": [], "diagnosed_faults": [], "rationale": "short"}}
-    partial = student_lab.calculate_scores(private, incomplete)
+    partial = student_lab._calculate_practice_scores(private, incomplete)
     assert excellent["dimensions"]["total"] > partial["dimensions"]["total"]
     assert 0 < partial["dimensions"]["problem_diagnosis"] < 30
     assert excellent["dimensions"]["total"] <= 100
@@ -206,40 +216,162 @@ def test_score_has_partial_credit_and_does_not_trust_client_score():
         "problem_diagnosis", "solution_decision", "operation_order", "result_quality", "analysis_conclusion")) == excellent["dimensions"]["total"]
 
 
-def test_assignment_submits_twice_persists_full_evidence_and_keeps_high_score(client):
+def test_assignment_submission_stays_pending_without_score_or_history(client):
     register(client, "submit001")
-    lab, private = prepare_submission(client)
+    lab, _ = prepare_submission(client)
     lab_id = lab["lab_id"]
     first = client.post(f"/api/stage05/labs/{lab_id}/submit", json={"score": 100000})
-    assert first.status_code == 200, first.text
-    first_result = first.json()
-    assert first_result["dimension_scores"]["total"] == first_result["total_score"]
-    assert first_result["submissions_remaining"] == 1
-    second = client.post(f"/api/stage05/labs/{lab_id}/submit", json={})
-    assert second.status_code == 200, second.text
-    assert second.json()["attempt_number"] == 2
-    assert second.json()["best_score"] == max(first_result["total_score"], second.json()["total_score"])
+    assert first.status_code == 409, first.text
+    assert first.json()["detail"]["code"] == "POLICY_APPROVAL_PENDING"
     assert client.post(f"/api/stage05/labs/{lab_id}/submit", json={}).status_code == 409
-
-    grades = client.get("/api/student/grades").json()["records"]
-    assert len(grades) == 2
-    assert all(record["best_score"] == second.json()["best_score"] for record in grades)
-    detail = client.get(f"/api/student/grades/{first_result['submission_id']}")
-    assert detail.status_code == 200
-    snapshot = detail.json()["snapshot"]
-    assert "answer_key" not in snapshot and "seed" not in snapshot
-    assert "seed" not in snapshot["operation_log"][0]["payload"]
-    assert "initial_data" not in snapshot
+    assert client.get("/api/student/grades").json()["records"] == []
     with student_lab._database() as connection:
-        stored_snapshot = json.loads(connection.execute("SELECT snapshot_json FROM submissions WHERE submission_id = ?", (first_result["submission_id"],)).fetchone()["snapshot_json"])
-    assert len(stored_snapshot["initial_data"]["received_iq"]) == 4096
-    assert stored_snapshot["answer_key"]["scenario"] == "both"
-    assert snapshot["initial_metrics"]["faulted"] == private["before"]
-    assert snapshot["observation"]["marks"] == mark_all_fault_regions()
-    assert snapshot["execution"]["actions"] == ["remove_dc", "derotate"]
-    assert "private_corrected" not in snapshot["execution"]
-    assert len(snapshot["operation_log"]) >= 8
-    assert len(detail.json()["operation_log"]) >= 8
+        assert connection.execute("SELECT COUNT(*) FROM submissions WHERE mode = 'assignment'").fetchone()[0] == 0
+        assert connection.execute("SELECT COUNT(*) FROM lab_events WHERE lab_id = ? AND action = 'submission_created'", (lab_id,)).fetchone()[0] == 0
+
+
+def test_assignment_public_evidence_rejects_poison_and_accepts_valid_control():
+    from assignment_evidence import AssignmentPublicEvidence
+    from assignment_scoring import AssignmentPolicyPending, score_assignment
+
+    public = {"measurements": {"i_mean": {"value": 0.1}}, "observation": {"marks": []},
+        "plan": {"actions": []}, "execution": {"after": {"n_errors": 2, "n_bits": 10, "ber": 0.2}},
+        "validation": {"results": []}, "analysis": {"conclusion": "Student-authored analysis."}}
+    evidence = AssignmentPublicEvidence.model_validate(public)
+    with pytest.raises(AssignmentPolicyPending):
+        score_assignment(evidence)
+    for poison in ("clean_reference", "clean_reference_metrics", "ber_theoretical", "theoretical_ber",
+        "paired_clean", "paired_clean_iq", "answer_key", "private_corrected", "Practice", "hidden_scenario"):
+        with pytest.raises(ValueError):
+            AssignmentPublicEvidence.model_validate({**public, "execution": {poison: {"ber": 0.0}}})
+    with pytest.raises(ValueError):
+        AssignmentPublicEvidence.model_validate({**public, "unrecognized": True})
+    with pytest.raises(TypeError):
+        score_assignment({"measurements": {}})
+
+
+def test_assignment_submission_query_and_scorer_have_no_private_repository_access(client, monkeypatch):
+    register(client, "boundary001")
+    lab, _ = prepare_submission(client)
+    statements = []
+    original_connect = student_lab.sqlite3.connect
+
+    def traced_connect(*args, **kwargs):
+        connection = original_connect(*args, **kwargs)
+        connection.set_trace_callback(statements.append)
+        return connection
+
+    monkeypatch.setattr(student_lab.sqlite3, "connect", traced_connect)
+    response = client.post(f"/api/stage05/labs/{lab['lab_id']}/submit", json={})
+    assert response.status_code == 409
+    submit_queries = [sql.casefold() for sql in statements if "from lab_runs" in sql.casefold()]
+    assert submit_queries and all("private_json" not in sql and "scenario" not in sql for sql in submit_queries)
+    with open(student_lab.__file__, encoding="utf-8") as source:
+        scoring_source = source.read().split("def score_assignment", 1)
+    assert len(scoring_source) == 1  # student_lab contains no scorer implementation
+    import assignment_scoring
+    assert "sqlite" not in assignment_scoring.__dict__
+    assert "_database" not in assignment_scoring.__dict__
+
+
+def test_assignment_six_stages_survive_reload_and_relogin_while_submission_is_pending(client):
+    register(client, "reload001")
+    lab, _ = prepare_submission(client)
+    lab_id = lab["lab_id"]
+    saved = client.get(f"/api/stage05/labs/{lab_id}").json()
+    assert saved["stage"] == 5 and saved["completed_stages"] == [1, 2, 3, 4, 5]
+    assert saved["measurements"] and saved["observation"] and saved["plan"]
+    assert saved["execution"] and saved["validation"] and saved["analysis"]
+    assert "clean_reference" not in saved and "ber_theoretical" not in saved
+    assert saved["best_assignment_score"] is None
+
+    assert client.post("/api/student/logout").json()["status"] == "logged_out"
+    relogin = client.post("/api/student/login", json={
+        "student_id": "reload001", "password": "CommDoctor-Test-Password-2026"})
+    assert relogin.status_code == 200
+    resumed = client.get("/api/stage05/labs/current?mode=assignment").json()
+    assert resumed["lab_id"] == lab_id
+    assert resumed["measurements"] == saved["measurements"]
+    assert resumed["observation"] == saved["observation"]
+    assert resumed["execution"] == saved["execution"]
+    pending = client.post(f"/api/stage05/labs/{lab_id}/submit", json={})
+    assert pending.status_code == 409 and pending.json()["detail"]["code"] == "POLICY_APPROVAL_PENDING"
+
+
+def test_legacy_assignment_grade_rows_are_masked_and_private_snapshot_keys_are_removed(client):
+    register(client, "legacy001")
+    lab = client.post("/api/stage05/labs/start", json={"mode": "assignment"}).json()
+    submission_id = "legacy-assignment-row"
+    snapshot = {"mode": "assignment", "answer_key": {"scenario": "both"}, "seed": "123",
+        "parameters": {"n_symbols": 4096, "ber_theoretical": 0.01},
+        "initial_data": {"paired_clean_iq": [[1, 0]]},
+        "initial_metrics": {"faulted": {"ber": 0.2}, "paired_clean": {"ber": 0.01}},
+        "execution": {"private_corrected": [[1, 0]], "actions": ["remove_dc"]},
+        "score": {"dimensions": {"total": 99}},
+        "operation_log": [{"action": "legacy", "payload": {"clean_reference_metrics": {"ber": 0.01}}}]}
+    with student_lab._database(write=True) as connection:
+        connection.execute("""INSERT INTO submissions(submission_id, student_id, lab_id, lab_code, mode,
+            attempt_number, total_score, dimension_scores_json, outcome, snapshot_json, submitted_at)
+            VALUES(?, ?, ?, 'stage05', 'assignment', 1, 99, ?, 'improved', ?, '2026-12-15T00:00:00+00:00')""",
+            (submission_id, "legacy001", lab["lab_id"], student_lab._json({"dimensions": {"total": 99}}),
+                student_lab._json(snapshot)))
+    record = client.get("/api/student/grades").json()["records"][0]
+    assert record["status"] == "POLICY_APPROVAL_PENDING"
+    assert record["total_score"] is None and record["best_score"] is None and record["dimension_scores"] is None
+    detail = client.get(f"/api/student/grades/{submission_id}").json()
+    assert detail["total_score"] is None and detail["dimension_scores"] is None
+    serialized = json.dumps(detail["snapshot"], sort_keys=True).casefold()
+    for forbidden in ("answer_key", "paired_clean", "paired_clean_iq", "ber_theoretical", "private_corrected", "clean_reference_metrics"):
+        assert forbidden not in serialized
+
+
+def test_assignment_history_queries_use_only_null_score_fields_and_sql_projection(client, monkeypatch):
+    register(client, "historytrace001")
+    lab = client.post("/api/stage05/labs/start", json={"mode": "assignment"}).json()
+    with student_lab._database(write=True) as connection:
+        connection.execute("""INSERT INTO submissions(submission_id, student_id, lab_id, lab_code, mode,
+            attempt_number, total_score, dimension_scores_json, outcome, snapshot_json, submitted_at)
+            VALUES('legacy-trace', ?, ?, 'stage05', 'assignment', 1, 88, '{}', 'improved', '{}', '2026-12-15')""",
+            ("historytrace001", lab["lab_id"]))
+    statements = []
+    original_connect = student_lab.sqlite3.connect
+    def traced_connect(*args, **kwargs):
+        connection = original_connect(*args, **kwargs)
+        connection.set_trace_callback(statements.append)
+        return connection
+    monkeypatch.setattr(student_lab.sqlite3, "connect", traced_connect)
+    assert client.get("/api/student/grades").json()["records"][0]["total_score"] is None
+    detail = client.get("/api/student/grades/legacy-trace")
+    assert detail.status_code == 200
+    assert detail.json()["total_score"] is None
+    queries = [sql.casefold() for sql in statements if "from submissions" in sql.casefold()]
+    assert all("select *" not in sql for sql in queries)
+    assert any("select snapshot_json as internal_snapshot" in sql for sql in queries)
+    assert all("json_extract" not in sql for sql in queries)
+
+
+def test_assignment_lab_routes_project_legacy_private_json_before_application_read(client, monkeypatch):
+    register(client, "legacyprivate001")
+    lab = client.post("/api/stage05/labs/start", json={"mode": "assignment"}).json()
+    with student_lab._database(write=True) as connection:
+        connection.execute("""UPDATE lab_runs SET private_json = json_set(private_json,
+            '$.clean_reference_metrics', json('{\"ber\":0.001}'),
+            '$.ber_theoretical', 0.01, '$.scenario', 'both', '$.answer_key', json('{\"dc_offset\":0.35}'))
+            WHERE lab_id = ?""", (lab["lab_id"],))
+    statements = []
+    original_connect = student_lab.sqlite3.connect
+    def traced_connect(*args, **kwargs):
+        connection = original_connect(*args, **kwargs)
+        connection.set_trace_callback(statements.append)
+        return connection
+    monkeypatch.setattr(student_lab.sqlite3, "connect", traced_connect)
+    response = client.get(f"/api/stage05/labs/{lab['lab_id']}")
+    assert response.status_code == 200, response.text
+    payload = json.dumps(response.json()).casefold()
+    assert "clean_reference" not in payload and "ber_theoretical" not in payload and "answer_key" not in payload
+    queries = [sql.casefold() for sql in statements if "from lab_runs" in sql.casefold()]
+    assert any("json_object" in sql and "json_extract" in sql for sql in queries)
+    assert all("select *" not in sql for sql in queries)
 
 def test_practice_attempt_counts_are_scoped_to_each_frame(client):
     register(client, "practicecount001")
@@ -336,3 +468,82 @@ def test_assignment_wrong_evidence_and_unmeasured_reference_are_rejected(client)
 
 
 
+
+
+def test_r1_assignment_nested_execution_allowlist_and_unknown_history_fail_closed(client):
+    register(client, "r1history001")
+    lab = client.post("/api/stage05/labs/start", json={"mode": "assignment"}).json()
+    raw = {"mode": "assignment", "lab_id": lab["lab_id"], "lab_code": "stage05",
+        "parameters": {"n_symbols": 4096, "ber_theoretical": 0.001, "extension": {"ok": 1}},
+        "initial_metrics": {"faulted": {"ber": 0.2}, "paired_clean": {"ber": 0.001}},
+        "execution": {"actions": ["remove_dc"], "before": {"n_errors": 8, "n_bits": 4096, "ber": 0.002, "clean_reference": [1]},
+            "after": {"n_errors": 3, "n_bits": 4096, "ber": 0.0007}, "residual_dc_i": 0.01,
+            "clean_reference": [[99, 99]], "clean_reference_metrics": {"ber": 0},
+            "private_corrected": [[100, 100]], "nested": {"clean_reference": "secret"}},
+        "validation": {"passed": True}, "analysis": {"summary": "kept"},
+        "operation_log": [{"action": "legacy", "payload": {"clean_reference_metrics": {"ber": 0}}}]}
+    sid = "r1-assignment-nested"
+    with student_lab._database(write=True) as db:
+        db.execute("INSERT INTO submissions(submission_id,student_id,lab_id,lab_code,mode,attempt_number,total_score,dimension_scores_json,outcome,snapshot_json,submitted_at) VALUES(?,?,?,'stage05','assignment',1,88,'{}','pending',?, '2026-12-16')",
+            (sid, "r1history001", lab["lab_id"], student_lab._json(raw)))
+    before = student_lab._json(raw)
+    response = client.get(f"/api/student/grades/{sid}")
+    assert response.status_code == 200
+    body = response.json()
+    encoded = json.dumps(body, sort_keys=True).casefold()
+    assert "clean_reference" not in encoded and "clean_reference_metrics" not in encoded and "private_corrected" not in encoded
+    assert body["snapshot"]["execution"]["actions"] == ["remove_dc"]
+    assert body["snapshot"]["execution"]["after"]["ber"] == 0.0007
+    assert body["snapshot"]["analysis"] == {"summary": "kept"}
+    assert body["status"] == "POLICY_APPROVAL_PENDING" and body["total_score"] is None
+    with student_lab._database() as db:
+        assert db.execute("SELECT snapshot_json FROM submissions WHERE submission_id=?", (sid,)).fetchone()[0] == before
+    evidence_dir = __import__("os").environ.get("R1_SQLITE_EVIDENCE_DIR")
+    if evidence_dir:
+        import shutil
+        target = Path(evidence_dir)
+        target.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(Path(__import__("os").environ["COMMDOC_DATA_DIR"]) / "student-lab.sqlite3",
+            target / "evidence_student_lab_temp.sqlite3")
+        (target / "evidence_assignment_raw_snapshot.json").write_text(before, encoding="utf-8")
+
+
+def test_r1_unknown_history_mode_fails_closed(monkeypatch):
+    from contextlib import contextmanager
+    from fastapi import HTTPException
+    class FakeConnection:
+        def execute(self, *_args):
+            class Result:
+                def fetchone(self):
+                    return {"submission_id": "unknown", "lab_id": "lab", "mode": "unknown",
+                        "attempt_number": 1, "total_score": 99, "dimension_scores_json": "{}",
+                        "outcome": "pending", "submitted_at": "2026-12-16"}
+            return Result()
+    @contextmanager
+    def fake_database():
+        yield FakeConnection()
+    monkeypatch.setattr(student_lab, "_require_student", lambda _request: {"student_id": "s"})
+    monkeypatch.setattr(student_lab, "_database", fake_database)
+    with pytest.raises(HTTPException) as error:
+        student_lab.student_grade_detail("unknown", None)
+    assert error.value.status_code == 409
+
+
+def test_r1_practice_history_preserves_complete_review_structure(client):
+    register(client, "r1practice001")
+    lab = client.post("/api/stage05/labs/start", json={"mode": "practice"}).json()
+    snapshot = {"mode": "practice", "lab_id": lab["lab_id"], "seed": "123",
+        "parameters": {"n_symbols": 4096, "ber_theoretical": 0.012345},
+        "initial_metrics": {"faulted": {"ber": 0.2}, "paired_clean": {"ber": 0.012345, "nested": [1, 2]}},
+        "answer_key": {"scenario": "both", "dc_offset": 0.35},
+        "execution": {"actions": ["remove_dc"], "clean_reference": [[1, 2]], "private_corrected": [[2, 3]]},
+        "practice_review": {"custom": {"v": [1, 2]}}, "operation_log": [{"action": "x", "payload": {"a": 1}}]}
+    with student_lab._database(write=True) as db:
+        db.execute("INSERT INTO submissions(submission_id,student_id,lab_id,lab_code,mode,attempt_number,total_score,dimension_scores_json,outcome,snapshot_json,submitted_at) VALUES('r1-practice','r1practice001',?,'stage05','practice',1,91,'{}','improved',?, '2026-12-16')",
+            (lab["lab_id"], student_lab._json(snapshot)))
+    body = client.get("/api/student/grades/r1-practice").json()
+    assert body["snapshot"]["execution"]["clean_reference"] == [[1, 2]]
+    assert body["snapshot"]["parameters"]["ber_theoretical"] == 0.012345
+    assert body["practice_review"]["paired_clean_metrics"] == snapshot["initial_metrics"]["paired_clean"]
+    assert body["snapshot"]["practice_review"] == snapshot["practice_review"]
+    assert body["total_score"] == 91
