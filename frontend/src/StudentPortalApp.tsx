@@ -140,7 +140,7 @@ function Lobby({ mode, setMode, loading, start, call }: { mode: Mode; setMode: (
   const [error, setError] = useState('')
   const busy = !lab
   useEffect(() => { let alive = true; call<Lab>(stagePath + '/current?mode=' + mode).then(data => { if (alive) setLab(data) }).catch(err => { if (alive) setError(textError(err)) }); return () => { alive = false } }, [mode, call])
-  const choose = (next: Mode) => { setLab(null); setError(''); setMode(next); window.localStorage.setItem('commdoctor:stage05:mode', next) }
+  const choose = (next: Mode) => { if (next === mode) return; setLab(null); setError(''); setMode(next); window.localStorage.setItem('commdoctor:stage05:mode', next) }
   return <>
     <section className="sp-lobby-banner"><div><p className="sp-overline">实验大厅 <span>/</span> 数字通信诊断</p><h1>把接收链路，交到你手上。</h1><p>观察真实复基带样本，追踪故障证据，自主安排估计与补偿，最后用同一帧数据检验你的决定。</p><div className="sp-banner-meta"><span><Icon name="wave" />BPSK 复基带</span><span>4096 个符号样本</span><span>同帧配对 BER</span><span>五阶段实验</span></div></div><div className="sp-banner-visual" aria-hidden="true"><svg viewBox="0 0 280 180"><path className="sp-wave-i" d="M8 82c15-50 27-50 42 0s27 50 42 0 27-50 42 0 27 50 42 0 27-50 42 0 27 50 42 0"/><path className="sp-wave-q" d="M8 96c15 35 27 35 42 0s27-35 42 0 27 35 42 0 27-35 42 0 27 35 42 0 27-35 42 0"/></svg><span>RECEIVE CHAIN · SIGNAL MONITOR</span></div></section>
     {error && <div className="sp-alert error" role="alert">{error}</div>}
